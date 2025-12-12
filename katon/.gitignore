@@ -1,41 +1,48 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
-# dependencies
+# --- DEPENDENCIES ---
 node_modules/
+.pnp
+.pnp.js
 
-# Expo
+# --- EXPO & BUILD ---
 .expo/
 dist/
 web-build/
 expo-env.d.ts
 
-# Native
-.kotlin/
-*.orig.*
+# --- ENVIRONMENT VARIABLES (CRITICAL SECURITY) ---
+# Ini yang paling penting. Kita block semua variasi .env
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env
+*.env*.local
+
+# --- NATIVE (ANDROID/IOS) ---
+# Folder ini digenerate otomatis oleh 'npx expo prebuild', jadi tidak perlu di-push
+/ios
+/android
+# Tapi kalau kamu modif native code manual, hapus 2 baris di atas.
+
+# --- KEYSTORES & SECURITY (Block file kunci rahasia) ---
 *.jks
 *.p8
 *.p12
 *.key
 *.mobileprovision
+*.pem
 
-# Metro
+# --- METRO & DEBUG ---
 .metro-health-check*
-
-# debug
 npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# macOS
+# --- IDE & OS JUNK ---
 .DS_Store
-*.pem
-
-# local env files
-.env*.local
-
-# typescript
-*.tsbuildinfo
-
-# generated native folders
-/ios
-/android
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
