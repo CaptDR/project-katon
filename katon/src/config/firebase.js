@@ -1,6 +1,9 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+// TAMBAHAN 1: Import module auth yang diperlukan untuk setting persistence
+import { initializeAuth, getReactNativePersistence, getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
+// TAMBAHAN 2: Import AsyncStorage
+import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
 
 // --- PASTE CONFIG DARI FIREBASE CONSOLE DI SINI ---
 const firebaseConfig = {
@@ -13,14 +16,23 @@ const firebaseConfig = {
 };
 // --------------------------------------------------
 
-// LOGIKA ANTI-DUPLICATE (SOLUSI ERROR KAMU)
-// Cek: Apakah sudah ada App yang jalan?
-// Jika 0 (belum ada), maka initializeApp.
-// Jika sudah ada, gunakan getApp() (pakai yang lama).
+// LOGIKA ANTI-DUPLICATE APP
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
+// LOGIKA ANTI-DUPLICATE AUTH & PERSISTENCE FIX
+// Kita bungkus dalam try-catch.
+// - Try: Coba inisialisasi Auth dengan AsyncStorage (agar login awet).
+// - Catch: Jika Auth sudah ada (misal karena hot reload), ambil instance yang sudah ada.
+let auth;
+try {
+  auth = initializeAuth(app, {
+    persistence: getReactNativePersistence(ReactNativeAsyncStorage)
+  });
+} catch (e) {
+  auth = getAuth(app);
+}
+
 // Initialize layanan lain
-const auth = getAuth(app);
 const db = getFirestore(app);
 
 export { auth, db };

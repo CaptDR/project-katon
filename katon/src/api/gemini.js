@@ -1,53 +1,62 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
-// Ensure you have EXPO_PUBLIC_GEMINI_API_KEY in your .env or replace directly
-const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY || "AIzaSyAbQQGQltPXxfMsg31AHBCqHJZUMM0SI8I";
+// Mengambil Key dari .env (Pastikan nama variabelnya EXPO_PUBLIC_GEMINI_API_KEY)
+const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
 
-const ai = new GoogleGenAI({ apiKey: API_KEY });
+// Validasi sederhana biar gak bingung kalau error
+if (!API_KEY) {
+  console.error("CRITICAL ERROR: API Key belum dipasang di .env!");
+}
+
+const genAI = new GoogleGenerativeAI(API_KEY);
 
 /**
- * Analyzes waste image using Gemini 2.5 Flash
- * @param {string} base64Image - Raw Base64 string (without data:image/...)
+ * Analyzes waste image using Gemini Flash (Cepat & Hemat Kuota)
+ * @param {string} base64Image - Raw Base64 string
  * @returns {Promise<Object>} - { type, danger_level, description }
  */
 export const analyzeWaste = async (base64Image) => {
   try {
-    const model = "gemini-2.5-flash";
+    // Gunakan model Flash karena lebih cepat untuk respons real-time
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
     const prompt = `
-      Analyze this image of waste. Return ONLY a valid JSON object (no markdown formatting) with these fields:
-      - type: (String) e.g., "Plastic", "Organic", "Metal", "Glass", "E-Waste", "Hazardous".
-      - danger_level: (String) "Low", "Medium", "High".
-      - description: (String) Short description in Indonesian (max 10 words).
+      Kamu adalah ahli lingkungan. Analisis gambar sampah ini.
+      Kembalikan HANYA format JSON valid (tanpa markdown \`\`\`json) dengan field berikut:
+      - type: (String) Contoh: "Plastik", "Organik", "Logam", "Kaca", "Elektronik", "B3", "Residu".
+      - danger_level: (String) Pilih satu: "Low", "Medium", "High".
+      - description: (String) Deskripsi singkat kondisi sampah dalam Bahasa Indonesia (maksimal 10 kata).
+      
+      Jika gambar tidak jelas atau bukan sampah, isi type dengan "Unknown" dan description "Objek tidak dikenali".
     `;
 
-    const response = await ai.models.generateContent({
-      model: model,
-      contents: {
-        parts: [
-          {
-            inlineData: {
-              mimeType: "image/jpeg",
-              data: base64Image,
-            },
-          },
-          {
-            text: prompt,
-          },
-        ],
-      },
-    });
+    const result = await model.generateContent([
+      prompt,
+      {
+        inlineData: {
+          mimeType: "image/jpeg",
+          data: base64Image
+        }
+      }
+    ]);
 
-    const text = response.text;
-    // Clean up if model returns code blocks
+    const response = await result.response;
+    const text = response.text();
+    
+    console.log("Raw AI Response:", text); // Debugging: Cek apa kata AI di terminal
+
+    // Bersihkan Markdown jikalau AI tetap bandel kasih ```json
     const jsonStr = text.replace(/```json/g, "").replace(/```/g, "").trim();
+    
     return JSON.parse(jsonStr);
+
   } catch (error) {
     console.error("Gemini Error:", error);
-    // Fallback if AI fails
+    // Return format default biar aplikasi gak crash
     return {
       type: "Unknown",
       danger_level: "Low",
-      description: "Gagal menganalisa otomatis",
+      description: "Gagal terhubung ke AI (Cek Koneksi/Quota)",
     };
   }
 };
